@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>모임 정산 링크 만들기</title>
+<style>
+:root{--bg:#0b1220;--panel:#121e30;--panel2:#18283e;--line:#2b3d55;--text:#f4f7fb;--muted:#aab7c9;--gold:#e9bd73;--green:#79d6b2;--red:#ff9a9a;--blue:#91bfff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 480px at 90% -10%,#253c5b 0,transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;line-height:1.55}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{width:min(1080px,calc(100% - 28px));margin:auto;padding:26px 0 70px}
+.hero{border:1px solid #42516a;border-radius:24px;padding:28px;background:linear-gradient(125deg,#1b304b,#172238 65%,#30291f)}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--gold);font-weight:850}.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:10px 0}.hero p{color:#c5d0df;margin:0;max-width:700px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.pill{font-size:11px;border:1px solid #52637a;padding:6px 10px;border-radius:99px;color:#dbe4ef}
+.panel{background:rgba(18,30,48,.96);border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px}
+.head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}.head h2{font-size:19px;margin:0}.head p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;border:1px solid #3a4d67;background:#0b1626;color:var(--text);padding:11px 12px;border-radius:11px;outline:none}.field textarea{min-height:76px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e9bd7320}
+.field input[type=file]{padding:8px;font-size:12px}
+.people{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.person{background:#0d1929;border:1px solid #30435c;border-radius:12px;padding:10px}.person label{font-size:10px;color:var(--muted);display:block;margin-bottom:5px}.person input{width:100%;background:transparent;border:0;border-bottom:1px solid #42536a;color:#fff;padding:5px 2px;outline:none}
+.alert{border:1px solid #826b42;background:#3a2e1c;color:#f5dcae;border-radius:12px;padding:11px 13px;font-size:12px;margin-top:12px}
+.receipt-list{display:grid;gap:13px}.receipt{border:1px solid #30425a;background:#101c2d;border-radius:17px;padding:15px}
+.receipt-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}.receipt-top strong{font-size:16px}.receipt-top small{display:block;color:var(--muted);font-size:11px}
+.receipt-fields{display:grid;grid-template-columns:1fr 180px;gap:10px}.receipt-lower{display:grid;grid-template-columns:220px 1fr;gap:14px;margin-top:12px}
+.thumb{height:190px;width:100%;object-fit:contain;background:#f4f0e7;border-radius:11px;border:1px solid #d7d0c2}
+.checks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;align-content:start}
+.check{display:flex;align-items:center;gap:6px;background:#0b1727;border:1px solid #2c3e56;border-radius:9px;padding:8px;font-size:11px;min-width:0}.check input{accent-color:var(--green);flex:none}.check span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.receipt-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid #4a5d76;border-radius:11px;background:#1c2d44;color:#f4f7fb;padding:10px 14px;font-size:12px;font-weight:750}.btn.primary{background:var(--gold);border-color:var(--gold);color:#201b13}.btn.soft{background:transparent}.btn.danger{color:#ffc1c1;border-color:#815252;background:#321f26}.btn:disabled{opacity:.5;cursor:not-allowed}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.totalbox{background:#0c1828;border:1px solid #2b3d55;border-radius:14px;padding:13px}.totalbox span{font-size:10px;color:var(--muted);display:block}.totalbox b{font-size:20px;color:var(--gold)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;margin-top:12px}table{width:100%;min-width:650px;border-collapse:collapse;background:#101c2d}th,td{padding:11px 12px;border-bottom:1px solid #2a3b52;text-align:right;font-size:12px}th{color:#b9c7d9;background:#18283e;font-size:10px}th:first-child,td:first-child{text-align:left}td:last-child{font-weight:800;color:var(--gold)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.sharebox{display:none;margin-top:15px;border:1px solid #47715f;background:#102b25;padding:14px;border-radius:14px}.sharebox.show{display:block}.sharebox textarea{width:100%;min-height:76px;background:#091b18;color:#d8f2e8;border:1px solid #3a6656;border-radius:10px;padding:10px;font-size:11px;word-break:break-all}
+.sharebox p{font-size:12px;color:#c0e4d5}.fine{font-size:11px;color:var(--muted);margin-top:9px}.hidden{display:none!important}
+.viewer .editor-only{display:none!important}.viewer .share-view{display:block!important}
+.share-view{display:none}
+.viewer-card{background:#142239;border:1px solid #344965;border-radius:18px;padding:18px;margin-top:14px}
+.viewer-receipt{display:grid;grid-template-columns:1fr 230px;gap:14px;border-top:1px solid #34445b;padding:15px 0}.viewer-receipt:first-of-type{border-top:0}
+.viewer-receipt img{width:100%;height:190px;object-fit:contain;background:#f4f0e7;border-radius:10px;cursor:zoom-in}
+.viewer-receipt h3{margin:0 0 6px}.viewer-receipt p{font-size:12px;color:var(--muted);margin:4px 0}
+.viewer-table{overflow-x:auto}.viewer-table table{min-width:600px}
+.viewer-bank{background:#0b1828;padding:14px;border-radius:13px;margin-top:13px}
+.modal{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;padding:18px;z-index:30}.modal.open{display:flex}.modal img{max-width:95vw;max-height:88vh;object-fit:contain;background:#f5f1e8;border-radius:10px}.modal button{position:absolute;right:18px;top:18px;border-radius:50%;height:40px;width:40px;border:1px solid #fff8;background:#162238;color:#fff;font-size:22px}
+.footer{text-align:center;color:#718198;font-size:10px;margin-top:24px}
+@media(max-width:720px){.wrap{width:calc(100% - 20px);padding-top:12px}.hero{padding:22px 18px}.panel{padding:15px}.grid,.grid.three{grid-template-columns:1fr}.people{grid-template-columns:repeat(2,minmax(0,1fr))}.receipt-fields{grid-template-columns:1fr 120px}.receipt-lower{grid-template-columns:1fr}.thumb{height:230px}.checks{grid-template-columns:repeat(2,minmax(0,1fr))}.totals{gap:6px}.totalbox{padding:10px}.totalbox b{font-size:16px}.viewer-receipt{grid-template-columns:1fr}.viewer-receipt img{height:240px}}
+@media print{body{background:white;color:#111}.hero,.panel,.receipt,.viewer-card{background:white;color:#111;box-shadow:none;border:1px solid #aaa}.hero p,.head p,.fine,.field label,.receipt-top small{color:#444}.editor-only,.actions,.modal{display:none!important}.share-view{display:block!important}.viewer-receipt img{height:140px}table{background:white;color:#111}th{background:#eee;color:#111}td,th{border-color:#ccc}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+<header class="hero">
+ <div class="eyebrow">SHAREABLE SETTLEMENT BUILDER</div>
+ <h1 id="pageTitle">모임 정산 링크 만들기</h1>
+ <p id="pageDesc">영수증을 첨부하고 참석자와 금액을 작성한 뒤 SEND를 누르세요. 생성된 URL 하나를 친구들에게 보내면 같은 정산 내용이 열립니다.</p>
+ <div class="pills"><span class="pill">첨부파일 포함</span><span class="pill">URL에 내용 저장</span><span class="pill">별도 서버·로그인 불필요</span></div>
+</header>
+
+<main class="editor-only" id="editor">
+ <section class="panel">
+  <div class="head"><div><h2>01. 정산 안내 작성</h2><p>친구들에게 보여줄 제목과 안내 문구를 입력하세요.</p></div></div>
+  <div class="grid">
+   <div class="field"><label for="titleInput">정산 제목</label><input id="titleInput" value="12월 11일 남자 5명 모임 정산"></div>
+   <div class="field"><label for="dateInput">모임 날짜</label><input id="dateInput" type="date" value="2026-12-11"></div>
+  </div>
+  <div class="field" style="margin-top:12px"><label for="messageInput">안내 문구</label><textarea id="messageInput">지난주 금요일 모임 비용 정산합니다. 아래 참석 여부와 개인별 금액을 확인한 뒤 입금 부탁드립니다.</textarea></div>
+ </section>
+
+ <section class="panel">
+  <div class="head"><div><h2>02. 참석자 이름</h2><p>5명의 이름을 입력하세요. 영수증별 체크박스가 이름에 맞춰 바뀝니다.</p></div></div>
+  <div class="people" id="peopleInputs"></div>
+ </section>
+
+ <section class="panel">
+  <div class="head"><div><h2>03. 영수증 첨부 및 분담 설정</h2><p>영수증별 금액·차수·참석자를 수정하고 사진을 첨부할 수 있습니다.</p></div><button class="btn" id="addReceipt">+ 영수증 추가</button></div>
+  <div class="alert">확인 사항: 요청하신 차수에 맞춰 2차 만사형통, 3차 컨추리로 표시했습니다. 다만 영수증 시각은 컨추리 21:43, 만사형통 00:03으로 시간순과 다릅니다. 실제 차수를 확인하고 필요하면 제목을 수정하세요.</div>
+  <div class="receipt-list" id="receiptList"></div>
+ </section>
+
+ <section class="panel">
+  <div class="head"><div><h2>04. 입금 계좌 및 나눗셈 설정</h2><p>계좌 뒷자리와 예금주를 입력하세요. 링크를 가진 사람에게 공개됩니다.</p></div></div>
+  <div class="grid three">
+   <div class="field"><label>은행</label><input id="bankInput" value="국민은행"></div>
+   <div class="field"><label>계좌번호 앞부분</label><input id="accountPrefix" value="273-21-0380-" readonly></div>
+   <div class="field"><label>계좌번호 나머지</label><input id="accountTail" placeholder="직접 입력"></div>
+   <div class="field"><label>예금주</label><input id="holderInput" placeholder="예금주 입력"></div>
+   <div class="field"><label>1/N 반올림 단위</label><select id="roundUnit"><option value="1">1원</option><option value="10">10원</option><option value="100" selected>100원</option><option value="1000">1,000원</option></select></div>
+  </div>
+  <p class="fine">개인별 분담금은 선택된 참석자 수로 나누고, 반올림으로 생기는 차액은 마지막 체크 인원에게 반영해 영수증 합계와 맞춥니다.</p>
+ </section>
+
+ <section class="panel">
+  <div class="head"><div><h2>05. 실시간 정산 미리보기</h2><p>이름·참석자·금액을 바꾸면 자동으로 다시 계산됩니다.</p></div></div>
+  <div class="totals" id="summaryBoxes"></div>
+  <div class="tablewrap"><table><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table></div>
+  <div class="actions">
+   <button class="btn primary" id="sendBtn">SEND · 공유 URL 만들기</button>
+   <button class="btn" id="printDraft">미리보기 인쇄</button>
+   <button class="btn soft" id="resetDraft">초기 내용으로 되돌리기</button>
+  </div>
+  <div class="sharebox" id="shareBox">
+   <strong>공유 링크가 만들어졌습니다.</strong>
+   <p>아래 URL을 복사해서 카카오톡이나 문자로 보내세요. 친구가 열면 이 작성 내용과 첨부 영수증이 그대로 표시됩니다.</p>
+   <textarea id="shareUrl" readonly></textarea>
+   <div class="actions"><button class="btn primary" id="copyLink">링크 복사</button><button class="btn" id="openLink">공유 페이지 열기</button></div>
+   <p id="urlSizeNote" class="fine"></p>
+  </div>
+ </section>
+</main>
+
+<main class="share-view" id="shareView">
+ <section class="viewer-card">
+  <div class="eyebrow">SHARED SETTLEMENT</div>
+  <h2 id="viewTitle" style="font-size:27px;margin:7px 0"></h2>
+  <p id="viewMessage" style="color:#c3cfde;white-space:pre-wrap"></p>
+  <p id="viewDate" class="fine"></p>
+ </section>
+ <section class="viewer-card">
+  <h2 style="margin:0 0 12px">영수증 및 참석 내역</h2>
+  <div id="viewReceipts"></div>
+ </section>
+ <section class="viewer-card">
+  <h2 style="margin:0 0 12px">개인별 입금 금액</h2>
+  <div class="viewer-table"><table><thead id="viewHead"></thead><tbody id="viewBody"></tbody></table></div>
+  <div class="viewer-bank" id="viewBank"></div>
+  <div class="actions"><button class="btn" id="printShare">인쇄 / PDF 저장</button></div>
+ </section>
+ <p class="fine">이 페이지는 작성자가 만든 공유 링크의 내용을 표시합니다. 내용 수정은 원본 작성 도구에서 다시 작성해 새 링크를 보내야 합니다.</p>
+</main>
+<div class="footer">링크에 정산 내용과 첨부 사진이 포함됩니다. 링크를 받은 사람은 누구나 내용을 볼 수 있습니다.</div>
+</div>
+<div class="modal" id="modal"><button id="modalClose">×</button><img id="modalImg" alt="영수증 확대"></div>
+
+<script>
+const defaults = {
+ title:"12월 11일 남자 5명 모임 정산",
+ date:"2026-12-11",
+ message:"지난주 금요일 모임 비용 정산합니다. 아래 참석 여부와 개인별 금액을 확인한 뒤 입금 부탁드립니다.",
+ people:["","","","",""],
+ bank:"국민은행", accountPrefix:"273-21-0380-", accountTail:"", holder:"", roundUnit:100,
+ receipts:[
+  {name:"1차 익선",amount:192500,attendees:[0,1,2,3],image:"assets/receipt-1.jpg",note:"영수증 결제 시각 19:31"},
+  {name:"2차 만사형통",amount:92000,attendees:[0,1,2,3,4],image:"assets/receipt-3.jpg",note:"영수증 결제 시각 00:03 (12/12)"},
+  {name:"3차 컨추리치킨",amount:67000,attendees:[0,1,2,3,4],image:"assets/receipt-2.jpg",note:"영수증 결제 시각 21:43"}
+ ]
+};
+let state=structuredClone(defaults);
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n||0).toLocaleString("ko-KR")+"원";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function getStateFromInputs(){
+ state.title=$("titleInput").value;state.date=$("dateInput").value;state.message=$("messageInput").value;
+ state.bank=$("bankInput").value;state.accountTail=$("accountTail").value;state.holder=$("holderInput").value;state.roundUnit=Number($("roundUnit").value);
+}
+function renderPeople(){
+ $("peopleInputs").innerHTML=state.people.map((n,i)=>`<div class="person"><label>참석자 ${i+1}</label><input data-person="${i}" value="${esc(n)}" placeholder="이름 입력" maxlength="24"></div>`).join("");
+ document.querySelectorAll("[data-person]").forEach(el=>el.addEventListener("input",e=>{state.people[+e.target.dataset.person]=e.target.value;renderReceipts();renderPreview();}));
+}
+function renderReceipts(){
+ $("receiptList").innerHTML=state.receipts.map((r,i)=>`
+ <article class="receipt" data-index="${i}">
+  <div class="receipt-top"><div><strong>${esc(r.name||`영수증 ${i+1}`)}</strong><small>참석자 선택 및 첨부 사진 설정</small></div><button class="btn danger" data-remove="${i}">삭제</button></div>
+  <div class="receipt-fields">
+   <div class="field"><label>차수 / 식당명</label><input data-rname="${i}" value="${esc(r.name)}"></div>
+   <div class="field"><label>영수증 합계 (원)</label><input data-amount="${i}" type="number" min="0" step="1" value="${Number(r.amount)||0}"></div>
+  </div>
+  <div class="receipt-lower">
+   <div>
+    ${r.image?`<img class="thumb" src="${esc(r.image)}" alt="${esc(r.name)} 영수증" data-zoom="${i}">`:`<div class="thumb" style="display:grid;place-items:center;color:#66758a">첨부된 사진 없음</div>`}
+    <div class="field" style="margin-top:8px"><label>영수증 사진 첨부 / 교체</label><input type="file" accept="image/*" data-file="${i}"></div>
+   </div>
+   <div>
+    <div class="field"><label>영수증 메모 (선택)</label><input data-note="${i}" value="${esc(r.note||"")}" placeholder="예: 결제 시각, 참고사항"></div>
+    <p class="fine">참석한 사람을 체크하세요.</p>
+    <div class="checks">${state.people.map((p,j)=>`<label class="check"><input type="checkbox" data-att="${i}-${j}" ${r.attendees.includes(j)?"checked":""}><span>${esc(p.trim()||`참석자 ${j+1}`)}</span></label>`).join("")}</div>
+    <div class="fine" style="margin-top:9px">선택 인원: ${r.attendees.length}명 · 1인 기본 분담: ${r.attendees.length?won(Math.round((r.amount/r.attendees.length)/state.roundUnit)*state.roundUnit):"선택 필요"}</div>
+   </div>
+  </div>
+ </article>`).join("");
+ document.querySelectorAll("[data-rname]").forEach(el=>el.addEventListener("input",e=>{let i=+e.target.dataset.rname;state.receipts[i].name=e.target.value;renderPreview();}));
+ document.querySelectorAll("[data-amount]").forEach(el=>el.addEventListener("input",e=>{let i=+e.target.dataset.amount;state.receipts[i].amount=Math.max(0,Number(e.target.value)||0);renderPreview();}));
+ document.querySelectorAll("[data-note]").forEach(el=>el.addEventListener("input",e=>{state.receipts[+e.target.dataset.note].note=e.target.value;}));
+ document.querySelectorAll("[data-att]").forEach(el=>el.addEventListener("change",e=>{
+  const [i,j]=e.target.dataset.att.split("-").map(Number);let a=state.receipts[i].attendees;
+  state.receipts[i].attendees=e.target.checked?[...new Set([...a,j])]:a.filter(x=>x!==j);renderReceipts();renderPreview();
+ }));
+ document.querySelectorAll("[data-file]").forEach(el=>el.addEventListener("change",async e=>{
+  const i=+e.target.dataset.file, file=e.target.files?.[0];if(!file)return;
+  try{state.receipts[i].image=await imageFileToDataUrl(file,1200,.68);renderReceipts();}
+  catch(err){alert("이미지를 읽지 못했습니다. 다른 이미지 파일을 선택해 주세요.");}
+ }));
+ document.querySelectorAll("[data-remove]").forEach(el=>el.addEventListener("click",()=>{state.receipts.splice(+el.dataset.remove,1);renderReceipts();renderPreview();}));
+ document.querySelectorAll("[data-zoom]").forEach(el=>el.addEventListener("click",()=>openModal(el.src)));
+}
+function split(r){
+ const ids=r.attendees.filter(i=>i>=0&&i<state.people.length), out=Array(state.people.length).fill(0);
+ if(!ids.length)return out;
+ const unit=state.roundUnit||1, base=Math.round((r.amount/ids.length)/unit)*unit;
+ ids.slice(0,-1).forEach(i=>out[i]=base);
+ out[ids[ids.length-1]]=r.amount-base*(ids.length-1);
+ return out;
+}
+function totals(){
+ const per=state.people.map(()=>Array(state.receipts.length).fill(0));
+ state.receipts.forEach((r,j)=>split(r).forEach((v,i)=>per[i][j]=v));
+ return per.map(row=>row.reduce((a,b)=>a+b,0));
+}
+function renderPreview(){
+ const splits=state.receipts.map(split), personTotals=totals(), grand=state.receipts.reduce((s,r)=>s+(Number(r.amount)||0),0);
+ $("summaryBoxes").innerHTML=`<div class="totalbox"><span>전체 합계</span><b>${won(grand)}</b></div><div class="totalbox"><span>영수증 수</span><b>${state.receipts.length}건</b></div><div class="totalbox"><span>정산 인원</span><b>${state.people.length}명</b></div>`;
+ $("previewHead").innerHTML=`<tr><th>이름</th>${state.receipts.map(r=>`<th>${esc(r.name)}</th>`).join("")}<th>총 입금액</th></tr>`;
+ $("previewBody").innerHTML=state.people.map((p,i)=>`<tr><td>${esc(p.trim()||`참석자 ${i+1}`)}</td>${splits.map(s=>`<td>${won(s[i])}</td>`).join("")}<td>${won(personTotals[i])}</td></tr>`).join("")+`<tr><th>영수증 합계</th>${state.receipts.map(r=>`<th>${won(r.amount)}</th>`).join("")}<th>${won(grand)}</th></tr>`;
+}
+function renderEditorInputs(){
+ $("titleInput").value=state.title;$("dateInput").value=state.date;$("messageInput").value=state.message;
+ $("bankInput").value=state.bank;$("accountTail").value=state.accountTail;$("holderInput").value=state.holder;$("roundUnit").value=String(state.roundUnit);
+ renderPeople();renderReceipts();renderPreview();
+}
+function imageFileToDataUrl(file,maxWidth=1200,quality=.68){
+ return new Promise((resolve,reject)=>{
+  const fr=new FileReader();fr.onerror=reject;fr.onload=()=>{
+   const img=new Image();img.onerror=reject;img.onload=()=>{
+    const scale=Math.min(1,maxWidth/img.width),w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+    const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
+    resolve(c.toDataURL("image/jpeg",quality));
+   };img.src=fr.result;
+  };fr.readAsDataURL(file);
+ });
+}
+async function normalizeImage(src){
+ if(!src)return "";
+ if(src.startsWith("data:image/"))return await compressDataUrl(src);
+ const response=await fetch(src);if(!response.ok)throw new Error("Image fetch failed");
+ const blob=await response.blob();return await imageFileToDataUrl(blob,1200,.68);
+}
+function compressDataUrl(dataUrl){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onerror=reject;img.onload=()=>{
+   const scale=Math.min(1,1200/img.width),w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+   const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
+   resolve(c.toDataURL("image/jpeg",.68));
+  };img.src=dataUrl;
+ });
+}
+async function gzipToBase64Url(text){
+ const bytes=new TextEncoder().encode(text);
+ if(!("CompressionStream" in window))return "plain."+toBase64Url(bytes);
+ const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+ const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
+ return "gz."+toBase64Url(compressed);
+}
+function toBase64Url(bytes){
+ let bin="";const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)bin+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+ return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function fromBase64Url(s){
+ s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";
+ const bin=atob(s),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr;
+}
+async function decodeShare(encoded){
+ const [mode,data]=[encoded.slice(0,encoded.indexOf(".")),encoded.slice(encoded.indexOf(".")+1)];
+ const bytes=fromBase64Url(data);
+ let raw;
+ if(mode==="gz"){
+  if(!("DecompressionStream" in window))throw new Error("이 브라우저는 공유 데이터를 풀 수 없습니다.");
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  raw=await new Response(stream).text();
+ }else raw=new TextDecoder().decode(bytes);
+ return JSON.parse(raw);
+}
+async function makeShare(){
+ getStateFromInputs();
+ const payload=structuredClone(state);
+ for(let i=0;i<payload.receipts.length;i++){
+  const src=payload.receipts[i].image;
+  if(src && !src.startsWith("data:image/"))payload.receipts[i].image=await normalizeImage(src);
+  else if(src)payload.receipts[i].image=await compressDataUrl(src);
+ }
+ const encoded=await gzipToBase64Url(JSON.stringify(payload));
+ const url=location.href.split("#")[0]+"#share="+encoded;
+ $("shareUrl").value=url;
+ $("shareBox").classList.add("show");
+ const kb=(new Blob([url]).size/1024).toFixed(1);
+ $("urlSizeNote").textContent=`링크 길이 약 ${kb}KB입니다. 첨부 이미지가 URL에 포함됩니다. 메신저에서 링크가 길이 제한으로 잘리면 사진 해상도를 낮추거나 사진을 별도 전송하세요.`;
+ $("shareBox").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function renderViewer(data){
+ document.body.classList.add("viewer");
+ $("pageTitle").textContent="모임 정산 내역";
+ $("pageDesc").textContent="공유받은 정산 내역입니다.";
+ $("viewTitle").textContent=data.title||"모임 정산";
+ $("viewMessage").textContent=data.message||"";
+ $("viewDate").textContent=data.date?`모임 날짜: ${data.date}`:"";
+ const splits=(data.receipts||[]).map(r=>{
+  const out=Array(data.people.length).fill(0),ids=r.attendees||[],unit=data.roundUnit||1;
+  if(ids.length){const base=Math.round((r.amount/ids.length)/unit)*unit;ids.slice(0,-1).forEach(i=>out[i]=base);out[ids[ids.length-1]]=r.amount-base*(ids.length-1);}
+  return out;
+ });
+ const personTotals=(data.people||[]).map((_,i)=>splits.reduce((s,a)=>s+(a[i]||0),0));
+ $("viewReceipts").innerHTML=(data.receipts||[]).map((r,i)=>`
+ <div class="viewer-receipt">
+  <div><h3>${esc(r.name)}</h3><p><b>${won(r.amount)}</b> · 참석 ${r.attendees.length}명</p><p>${esc(r.note||"")}</p>
+  <p>참석자: ${r.attendees.map(j=>esc(data.people[j]?.trim()||`참석자 ${j+1}`)).join(", ")}</p>
+  </div>${r.image?`<img src="${r.image}" alt="${esc(r.name)} 영수증" data-viewzoom="${i}">`:"<div class='fine'>첨부 사진 없음</div>"}
+ </div>`).join("");
+ $("viewHead").innerHTML=`<tr><th>이름</th>${data.receipts.map(r=>`<th>${esc(r.name)}</th>`).join("")}<th>총 입금액</th></tr>`;
+ $("viewBody").innerHTML=data.people.map((p,i)=>`<tr><td>${esc(p.trim()||`참석자 ${i+1}`)}</td>${splits.map(s=>`<td>${won(s[i])}</td>`).join("")}<td>${won(personTotals[i])}</td></tr>`).join("")+`<tr><th>합계</th>${data.receipts.map(r=>`<th>${won(r.amount)}</th>`).join("")}<th>${won(data.receipts.reduce((s,r)=>s+r.amount,0))}</th></tr>`;
+ $("viewBank").innerHTML=`<b>입금 계좌</b><p>${esc(data.bank||"")} ${esc(data.accountPrefix||"")}${esc(data.accountTail||"")}</p><p>예금주: ${esc(data.holder||"미입력")}</p>`;
+ document.querySelectorAll("[data-viewzoom]").forEach(el=>el.addEventListener("click",()=>openModal(el.src)));
+}
+function openModal(src){$("modalImg").src=src;$("modal").classList.add("open")}
+function closeModal(){$("modal").classList.remove("open")}
+$("modalClose").addEventListener("click",closeModal);$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+$("addReceipt").addEventListener("click",()=>{state.receipts.push({name:`${state.receipts.length+1}차`,amount:0,attendees:[0,1,2,3,4],image:"",note:""});renderReceipts();renderPreview()});
+["titleInput","dateInput","messageInput","bankInput","accountTail","holderInput","roundUnit"].forEach(id=>$(id).addEventListener("input",()=>{getStateFromInputs();renderPreview()}));
+$("sendBtn").addEventListener("click",async()=>{
+ const btn=$("sendBtn");btn.disabled=true;btn.textContent="링크 생성 중...";
+ try{await makeShare()}catch(e){alert("공유 링크 생성에 실패했습니다. GitHub Pages에 배포한 HTTPS 주소에서 다시 시도해 주세요.\n"+e.message);}
+ finally{btn.disabled=false;btn.textContent="SEND · 공유 URL 만들기";}
+});
+$("copyLink").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("shareUrl").value);$("copyLink").textContent="복사 완료";setTimeout(()=>$("copyLink").textContent="링크 복사",1600)}catch(e){$("shareUrl").select();document.execCommand("copy")}});
+$("openLink").addEventListener("click",()=>window.open($("shareUrl").value,"_blank"));
+$("printDraft").addEventListener("click",()=>window.print());
+$("printShare").addEventListener("click",()=>window.print());
+$("resetDraft").addEventListener("click",()=>{if(confirm("작성 내용을 기본 영수증 내역으로 되돌릴까요?")){state=structuredClone(defaults);renderEditorInputs();$("shareBox").classList.remove("show")}});
+(async()=>{
+ const hash=location.hash;
+ if(hash.startsWith("#share=")){
+  try{const data=await decodeShare(hash.slice(7));renderViewer(data);}
+  catch(e){document.body.innerHTML=`<div style="padding:40px;color:white;font-family:sans-serif"><h2>공유 내용을 열 수 없습니다.</h2><p>${esc(e.message)}</p><p>링크가 메신저에서 잘렸거나 일부가 누락됐을 수 있습니다.</p></div>`;}
+ }else{renderEditorInputs();}
+})();
+</script>
+</body>
+</html>
