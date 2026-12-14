@@ -52,8 +52,8 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{width:min(
 <header class="hero">
  <div class="eyebrow">SHAREABLE SETTLEMENT BUILDER</div>
  <h1 id="pageTitle">모임 정산 링크 만들기</h1>
- <p id="pageDesc">영수증을 첨부하고 참석자와 금액을 작성한 뒤 SEND를 누르세요. 생성된 URL 하나를 친구들에게 보내면 같은 정산 내용이 열립니다.</p>
- <div class="pills"><span class="pill">첨부파일 포함</span><span class="pill">URL에 내용 저장</span><span class="pill">별도 서버·로그인 불필요</span></div>
+ <p id="pageDesc">영수증과 정산 내용을 서버에 저장하고, 짧은 공유 링크를 만들어 친구들에게 보내세요. 작성자가 수정하면 기존 공유 링크에도 변경 내용이 반영됩니다.</p>
+ <div class="pills"><span class="pill">짧은 공유 URL</span><span class="pill">영수증 사진 서버 저장</span><span class="pill">기존 링크 업데이트</span></div>
 </header>
 
 <main class="editor-only" id="editor">
@@ -99,11 +99,13 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{width:min(
    <button class="btn soft" id="resetDraft">초기 내용으로 되돌리기</button>
   </div>
   <div class="sharebox" id="shareBox">
-   <strong>공유 링크가 만들어졌습니다.</strong>
-   <p>아래 URL을 복사해서 카카오톡이나 문자로 보내세요. 친구가 열면 이 작성 내용과 첨부 영수증이 그대로 표시됩니다.</p>
-   <textarea id="shareUrl" readonly></textarea>
-   <div class="actions"><button class="btn primary" id="copyLink">링크 복사</button><button class="btn" id="openLink">공유 페이지 열기</button></div>
-   <p id="urlSizeNote" class="fine"></p>
+   <strong>공유 링크가 준비되었습니다.</strong>
+   <p>아래 첫 번째 링크를 친구들에게 보내세요. 정산 내용과 사진은 서버에 저장되고 URL에는 짧은 ID만 들어갑니다.</p>
+   <div class="field"><label>친구에게 보낼 공유 URL</label><textarea id="shareUrl" readonly></textarea></div>
+   <div class="actions"><button class="btn primary" id="copyLink">공유 링크 복사</button><button class="btn" id="openLink">공유 페이지 열기</button></div>
+   <div class="field" style="margin-top:13px"><label>작성자 전용 수정 URL · 친구에게 보내지 마세요</label><textarea id="editUrl" readonly></textarea></div>
+   <div class="actions"><button class="btn" id="copyEditLink">수정 링크 복사</button></div>
+   <p id="urlSizeNote" class="fine">공유 링크는 짧은 ID만 포함합니다. 수정 링크는 소유자만 보관하세요.</p>
   </div>
  </section>
 </main>
@@ -144,6 +146,10 @@ const defaults = {
   {name:"3차 컨추리치킨",amount:67000,attendees:[0,1,2,3,4],image:"assets/receipt-2.jpg",note:"영수증 결제 시각 21:43"}
  ]
 };
+// Cloudflare Worker 주소를 배포 후 여기에 입력하세요. 끝에 / 를 붙이지 마세요.
+const API_BASE = "https://YOUR-CLOUDFLARE-WORKER.workers.dev";
+let shareId = null;
+let editKey = null;
 let state=structuredClone(defaults);
 const $=id=>document.getElementById(id);
 const won=n=>Math.round(n||0).toLocaleString("ko-KR")+"원";
@@ -268,6 +274,23 @@ async function decodeShare(encoded){
  }else raw=new TextDecoder().decode(bytes);
  return JSON.parse(raw);
 }
+async function apiRequest(path, options={}){
+ if(API_BASE.includes("YOUR-CLOUDFLARE-WORKER")) {
+  throw new Error("index.html의 API_BASE에 Cloudflare Worker 주소를 먼저 입력해야 합니다.");
+ }
+ const headers={...(options.headers||{})};
+ if(options.body)headers["Content-Type"]="application/json";
+ const response=await fetch(API_BASE+path,{...options,headers});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||`서버 오류 (${response.status})`);
+ return result;
+}
+function basePageUrl(){return location.origin+location.pathname;}
+function refreshShareLinks(){
+ if(!shareId||!editKey)return;
+ $("shareUrl").value=`${basePageUrl()}?id=${encodeURIComponent(shareId)}`;
+ $("editUrl").value=`${basePageUrl()}?edit=${encodeURIComponent(shareId)}&key=${encodeURIComponent(editKey)}`;
+}
 async function makeShare(){
  getStateFromInputs();
  const payload=structuredClone(state);
@@ -276,12 +299,24 @@ async function makeShare(){
   if(src && !src.startsWith("data:image/"))payload.receipts[i].image=await normalizeImage(src);
   else if(src)payload.receipts[i].image=await compressDataUrl(src);
  }
- const encoded=await gzipToBase64Url(JSON.stringify(payload));
- const url=location.href.split("#")[0]+"#share="+encoded;
- $("shareUrl").value=url;
+ const json=JSON.stringify({data:payload});
+ if(new Blob([json]).size>4*1024*1024)throw new Error("첨부 사진을 포함한 데이터가 4MB를 넘습니다. 사진 크기를 줄여 다시 첨부해 주세요.");
+ if(shareId && editKey){
+  await apiRequest(`/api/share/${encodeURIComponent(shareId)}`,{
+   method:"PUT",
+   headers:{"X-Edit-Key":editKey},
+   body:json
+  });
+ }else{
+  const created=await apiRequest("/api/share",{method:"POST",body:json});
+  shareId=created.id;
+  editKey=created.editKey;
+ }
+ state=payload;
+ refreshShareLinks();
  $("shareBox").classList.add("show");
- const kb=(new Blob([url]).size/1024).toFixed(1);
- $("urlSizeNote").textContent=`링크 길이 약 ${kb}KB입니다. 첨부 이미지가 URL에 포함됩니다. 메신저에서 링크가 길이 제한으로 잘리면 사진 해상도를 낮추거나 사진을 별도 전송하세요.`;
+ $("urlSizeNote").textContent="공유 URL에는 짧은 ID만 들어갑니다. 기존 공유 링크를 수정하려면 작성자 전용 수정 URL을 보관하고 다시 접속하세요. 수정 URL은 절대 친구들에게 보내지 마세요.";
+ $("sendBtn").textContent="SEND · 기존 공유 링크 업데이트";
  $("shareBox").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function renderViewer(data){
@@ -319,16 +354,42 @@ $("sendBtn").addEventListener("click",async()=>{
  finally{btn.disabled=false;btn.textContent="SEND · 공유 URL 만들기";}
 });
 $("copyLink").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("shareUrl").value);$("copyLink").textContent="복사 완료";setTimeout(()=>$("copyLink").textContent="링크 복사",1600)}catch(e){$("shareUrl").select();document.execCommand("copy")}});
+$("copyEditLink").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("editUrl").value);$("copyEditLink").textContent="수정 링크 복사 완료";setTimeout(()=>$("copyEditLink").textContent="수정 링크 복사",1600)}catch(e){$("editUrl").select();document.execCommand("copy")}});
 $("openLink").addEventListener("click",()=>window.open($("shareUrl").value,"_blank"));
 $("printDraft").addEventListener("click",()=>window.print());
 $("printShare").addEventListener("click",()=>window.print());
-$("resetDraft").addEventListener("click",()=>{if(confirm("작성 내용을 기본 영수증 내역으로 되돌릴까요?")){state=structuredClone(defaults);renderEditorInputs();$("shareBox").classList.remove("show")}});
+$("resetDraft").addEventListener("click",()=>{if(confirm("작성 내용을 기본 영수증 내역으로 되돌릴까요?")){state=structuredClone(defaults);shareId=null;editKey=null;renderEditorInputs();$("shareBox").classList.remove("show");$("sendBtn").textContent="SEND · 공유 URL 만들기"}});
 (async()=>{
- const hash=location.hash;
- if(hash.startsWith("#share=")){
-  try{const data=await decodeShare(hash.slice(7));renderViewer(data);}
-  catch(e){document.body.innerHTML=`<div style="padding:40px;color:white;font-family:sans-serif"><h2>공유 내용을 열 수 없습니다.</h2><p>${esc(e.message)}</p><p>링크가 메신저에서 잘렸거나 일부가 누락됐을 수 있습니다.</p></div>`;}
- }else{renderEditorInputs();}
+ const params=new URLSearchParams(location.search);
+ const id=params.get("id");
+ const edit=params.get("edit");
+ const key=params.get("key");
+ try{
+  if(edit && key){
+   const result=await apiRequest(`/api/share/${encodeURIComponent(edit)}?edit=1`,{headers:{"X-Edit-Key":key}});
+   state=result.data;shareId=edit;editKey=key;
+   renderEditorInputs();refreshShareLinks();
+   $("shareBox").classList.add("show");
+   $("pageTitle").textContent="정산 내용 수정";
+   $("pageDesc").textContent="수정 후 SEND를 누르면 기존 공유 링크에 변경 내용이 반영됩니다.";
+   $("sendBtn").textContent="SEND · 기존 공유 링크 업데이트";
+  }else if(id){
+   const result=await apiRequest(`/api/share/${encodeURIComponent(id)}`);
+   renderViewer(result.data);
+  }else if(location.hash.startsWith("#share=")){
+   // 이전 버전의 긴 URL 내용을 작성 화면으로 불러와 짧은 링크로 변환할 수 있게 합니다.
+   state=await decodeShare(location.hash.slice(7));
+   renderEditorInputs();
+   $("pageTitle").textContent="기존 정산 불러오기";
+   $("pageDesc").textContent="기존 긴 URL의 내용을 불러왔습니다. 내용을 확인한 뒤 SEND를 누르면 짧은 공유 링크로 저장됩니다.";
+  }else{
+   renderEditorInputs();
+  }
+ }catch(e){
+  document.body.classList.add("viewer");
+  $("editor").classList.add("hidden");
+  $("shareView").innerHTML=`<section class="viewer-card"><h2>페이지를 열 수 없습니다.</h2><p>${esc(e.message)}</p><p class="fine">공유 링크가 잘못되었거나 서버 설정이 완료되지 않았을 수 있습니다.</p></section>`;
+ }
 })();
 </script>
 </body>
